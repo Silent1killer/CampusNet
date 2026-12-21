@@ -1,0 +1,31 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+build/
+.vite/
+
+# Secrets and environment files
+.env
+.env.*
+!.env.example
+
+# Local database (holds emails, phone numbers and password hashes)
+server/data.json
+
+# Logs
+*.log
+npm-debug.log*
+
+# Python (Phase 2)
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Editor and OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
