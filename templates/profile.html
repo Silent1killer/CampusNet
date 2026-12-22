@@ -1,0 +1,22 @@
+{% extends "base.html" %}{% block body %}
+{% set u = g.user %}
+<h2>{{ 'Your details' if u.role == 'landlord' else 'Your profile' }}</h2>
+<p class="mute">{{ 'Students see your name and phone number on your room listings.' if u.role == 'landlord' else 'These details power your room matches and roommate matches.' }}</p>
+<form method="post" class="form" style="max-width:600px">
+  <div class="two">
+    <label>Name<input name="name" value="{{ u.name }}"></label>
+    <label>Phone number<input name="phone" value="{{ u.phone or '' }}"></label>
+    {% if u.role == 'student' %}
+    <label>College<input name="college" value="{{ u.college or '' }}"></label>
+    <label>Monthly budget (₹)<input name="budget" type="number" value="{{ u.budget or '' }}"></label>
+    <label>Preferred area<input name="area" value="{{ u.area or '' }}"></label>
+    <label>Sleep schedule<select name="sleep">{% for v, t in [(1, 'Early riser'), (2, 'Flexible'), (3, 'Night owl')] %}<option value="{{ v }}" {{ 'selected' if (u.sleep or 2) == v }}>{{ t }}</option>{% endfor %}</select></label>
+    <label>Cleanliness (1 relaxed – 5 spotless)<input name="cleanliness" type="range" min="1" max="5" value="{{ u.cleanliness or 3 }}"></label>
+    <label>Guests (1 rarely – 5 often)<input name="guests" type="range" min="1" max="5" value="{{ u.guests or 3 }}"></label>
+    <label>Smoking<select name="smoking"><option value="0">Non-smoker</option><option value="1" {{ 'selected' if u.smoking }}>Smoker</option></select></label>
+    {% endif %}
+  </div>
+  {% if u.role == 'student' %}<label style="display:flex;gap:8px;align-items:center;color:inherit"><input type="checkbox" name="looking" {{ 'checked' if u.looking }}> Show my budget, area and phone number to landlords so they can contact me</label>{% endif %}
+  <button>Save</button>
+</form>
+{% endblock %}

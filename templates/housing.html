@@ -1,0 +1,25 @@
+{% extends "base.html" %}{% block body %}
+<h2>Find a place to stay</h2>
+{% if not g.user.budget and not g.user.area %}<p class="note">Add your budget and preferred area in <a href="/profile">Profile</a> to see match scores and the best rooms first.</p>{% endif %}
+<form class="bar" method="get">
+  <label>Area<input name="area" value="{{ f.area }}"></label>
+  <label>Max rent (₹)<input name="max" type="number" value="{{ f.max }}"></label>
+  <label>Type<select name="type"><option value="">Any</option>{% for t in types %}<option {{ 'selected' if f.type == t }}>{{ t }}</option>{% endfor %}</select></label>
+  <button>Search</button>
+</form>
+{% if not rooms %}<p class="empty">No rooms match. Try a higher rent or another area.</p>{% endif %}
+<div class="grid">{% for r in rooms %}
+  <article class="card">
+    <div class="row"><h3>{{ r.title }}</h3>{% if r.match is not none %}<span class="score" title="Match score">{{ r.match }}%</span>{% endif %}</div>
+    <div class="rent">₹{{ '{:,}'.format(r.rent) }}<small> / month</small></div>
+    <p class="mute">{{ r.type }} in {{ r.area }}{% if r.near %} · near {{ r.near }}{% endif %}</p>
+    <p>{{ r.description }}</p>
+    <p class="mute">{{ r.amenities }}</p>
+    <p class="mute">Owner: {{ r.owner_name }} · <a href="tel:{{ r.owner_phone }}">{{ r.owner_phone }}</a></p>
+    <details><summary>Contact owner</summary>
+      <form method="post" action="/enquire/{{ r.id }}" class="form">
+        <label>Your phone number<input name="phone" value="{{ g.user.phone or '' }}" required></label>
+        <label>Message<textarea name="message" rows="2" required placeholder="Is the room available? Can I visit this weekend?"></textarea></label>
+        <button>Send enquiry</button></form></details>
+  </article>{% endfor %}</div>
+{% endblock %}

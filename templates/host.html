@@ -1,0 +1,47 @@
+{% extends "base.html" %}{% block body %}
+<h2>Welcome, {{ g.user.name }}</h2>
+<div class="stats">
+  <div class="stat"><b>{{ live }}</b>Rooms live</div>
+  <div class="stat"><b>{{ new }}</b>New enquiries</div>
+  <div class="stat"><b>{{ students|length }}</b>Students looking</div>
+</div>
+
+<h3 class="sec">Enquiries from students</h3>
+{% if not enquiries %}<p class="empty">No enquiries yet.</p>{% endif %}
+<div class="grid">{% for e in enquiries %}
+  <article class="card"><div class="row"><h3>{{ e.student }}</h3><span class="mute">{{ e.status|capitalize }}</span></div>
+    <p class="mute">{{ e.college or 'College not set' }} · for {{ e.title }}</p><p>{{ e.message }}</p>
+    <p class="mute">Call <a href="tel:{{ e.phone }}">{{ e.phone }}</a></p>
+    {% if e.status != 'closed' %}<div class="row">
+      {% if e.status == 'new' %}<form method="post" action="/host/enquiry/{{ e.id }}/contacted"><button class="light">Mark as contacted</button></form>{% endif %}
+      <form method="post" action="/host/enquiry/{{ e.id }}/closed"><button class="light">Close</button></form></div>{% endif %}
+  </article>{% endfor %}</div>
+
+<h3 class="sec">Students looking for rooms</h3>
+<p class="mute">Only students who chose to share their details appear here.</p>
+{% if not students %}<p class="empty">No students are looking right now.</p>{% endif %}
+<div class="grid">{% for s in students %}
+  <article class="card"><h3>{{ s.name }}</h3><p class="mute">{{ s.college or 'College not set' }}</p>
+    <p>{% if s.budget %}Budget ₹{{ '{:,}'.format(s.budget) }}{% endif %}{% if s.area %} · wants {{ s.area }}{% endif %}</p>
+    <p><b>{{ ('Fits ' ~ s.fits ~ ' of your rooms') if s.fits else 'None of your rooms fit right now' }}</b></p>
+    <p class="mute">Call <a href="tel:{{ s.phone }}">{{ s.phone }}</a></p></article>{% endfor %}</div>
+
+<h3 class="sec">My rooms</h3>
+<details class="card" style="margin-bottom:14px"><summary>Add a room</summary>
+  <form method="post" action="/host/add" class="form" style="max-width:none">
+    <div class="two">
+      <label>Title<input name="title" required></label><label>Area<input name="area" required></label>
+      <label>Monthly rent (₹)<input name="rent" type="number" required></label>
+      <label>Type<select name="type">{% for t in types %}<option>{{ t }}</option>{% endfor %}</select></label>
+      <label>Amenities (comma separated)<input name="amenities" placeholder="WiFi, Food included"></label>
+      <label>Near (college or landmark)<input name="near"></label></div>
+    <label>Description<textarea name="description" rows="2"></textarea></label><button>Publish room</button></form></details>
+{% if not rooms %}<p class="empty">You have not listed any rooms yet.</p>{% endif %}
+<div class="grid">{% for r in rooms %}
+  <article class="card"><div class="row"><h3>{{ r.title }}</h3><span class="mute">{{ 'Live' if r.available else 'Full' }}</span></div>
+    <div class="rent">₹{{ '{:,}'.format(r.rent) }}<small> / month</small></div>
+    <p class="mute">{{ r.type }} in {{ r.area }} · {{ r.n }} enquir{{ 'y' if r.n == 1 else 'ies' }}</p>
+    <div class="row"><form method="post" action="/host/room/{{ r.id }}/toggle"><button class="light">{{ 'Mark as full' if r.available else 'Make available' }}</button></form>
+      <form method="post" action="/host/room/{{ r.id }}/delete" onsubmit="return confirm('Delete this room?')"><button class="light">Delete</button></form></div>
+  </article>{% endfor %}</div>
+{% endblock %}

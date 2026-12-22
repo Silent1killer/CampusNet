@@ -1,0 +1,12 @@
+{% extends "base.html" %}{% block body %}
+<div class="auth"><h2>Create your account</h2>
+<form method="post" class="form">
+  <label>Full name<input name="name" required></label>
+  <label>I am a<select name="role"><option value="student">Student</option><option value="landlord">Landlord</option></select></label>
+  <label>College (students)<input name="college"></label>
+  <label>Phone number<input name="phone"></label>
+  <label>Email<input type="email" name="email" required></label>
+  <label>Password (6+ characters)<input type="password" name="password" required></label>
+  <button>Create account</button></form>
+<p><a href="/login">Already registered? Sign in</a></p></div>
+{% endblock %}

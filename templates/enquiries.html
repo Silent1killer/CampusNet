@@ -1,0 +1,10 @@
+{% extends "base.html" %}{% block body %}
+<h2>My enquiries</h2><p class="mute">Rooms you have contacted. Owners will call you on the number you gave.</p>
+{% if not rows %}<p class="empty">You have not contacted any owners yet. Open Housing and choose Contact owner.</p>{% endif %}
+<div class="grid">{% for e in rows %}
+  <article class="card"><h3>{{ e.title }}</h3>
+    <p class="mute">{{ e.area }} · ₹{{ '{:,}'.format(e.rent) }} / month · {{ e.owner_name }}</p>
+    <p>{{ e.message }}</p>
+    <p><b>{{ {'new': 'Waiting for the owner', 'contacted': 'The owner has contacted you', 'closed': 'Closed'}[e.status] }}</b></p>
+    <p class="mute">Owner phone: <a href="tel:{{ e.owner_phone }}">{{ e.owner_phone }}</a></p></article>{% endfor %}</div>
+{% endblock %}

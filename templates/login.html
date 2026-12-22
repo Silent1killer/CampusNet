@@ -1,0 +1,9 @@
+{% extends "base.html" %}{% block body %}
+<div class="auth"><h2>Sign in to CampusNest</h2><p class="mute">Find a room, a roommate, and the things you need nearby.</p>
+<form method="post" class="form">
+  <label>Email<input type="email" name="email" required></label>
+  <label>Password<input type="password" name="password" required></label>
+  <button>Sign in</button></form>
+<p><a href="/register">New here? Create an account</a></p>
+<p class="note">Demo: asha@demo.com (student) or landlord1@demo.com (landlord), password: password123</p></div>
+{% endblock %}

@@ -1,0 +1,20 @@
+{% extends "base.html" %}{% block body %}
+<h2>Share what you don't need, find what you do</h2>
+<details class="card" style="margin:16px 0"><summary>List an item</summary>
+  <form method="post" action="/resources/add" class="form">
+    <div class="two">
+      <label>Item<input name="title" required></label>
+      <label>Area<input name="area"></label>
+      <label>Category<select name="category">{% for c in cats %}<option>{{ c }}</option>{% endfor %}</select></label>
+      <label>Offer to<select name="mode"><option value="lend">Lend (free)</option><option value="rent">Rent</option><option value="sell">Sell</option></select></label>
+      <label>Price in ₹ (rent or sell)<input name="price" type="number"></label>
+    </div><button>List item</button></form></details>
+<form class="bar" method="get"><label>Category<select name="category" onchange="this.form.submit()"><option value="">All</option>{% for c in cats %}<option {{ 'selected' if category == c }}>{{ c }}</option>{% endfor %}</select></label></form>
+{% if not items %}<p class="empty">Nothing listed here yet. Be the first to share something.</p>{% endif %}
+<div class="grid">{% for i in items %}
+  <article class="card"><h3>{{ i.title }}</h3>
+    <p class="mute">{{ i.category }} · {{ i.area or 'Area not set' }}</p>
+    <p class="rent">{% if i.mode == 'lend' %}Free to borrow{% else %}₹{{ i.price }}<small>{{ ' / month' if i.mode == 'rent' }}</small>{% endif %}</p>
+    {% if i.owner_id == g.user.id %}<form method="post" action="/resources/{{ i.id }}/delete"><button class="light">Remove my item</button></form>
+    {% else %}<p class="mute">{{ i.owner_name }} · <a href="tel:{{ i.owner_phone }}">{{ i.owner_phone }}</a></p>{% endif %}</article>{% endfor %}</div>
+{% endblock %}

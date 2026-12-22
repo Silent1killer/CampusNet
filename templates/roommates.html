@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% block body %}
+<h2>Roommates who fit your lifestyle</h2>
+{% if people is none %}<p class="empty">Fill in your lifestyle answers in <a href="/profile">Profile</a> to see matches.</p>
+{% else %}<p class="mute">Scores compare cleanliness, sleep schedule, guests and smoking.</p>
+{% if not people %}<p class="empty">No other students have filled their lifestyle answers yet.</p>{% endif %}
+<div class="grid">{% for p in people %}
+  <article class="card"><div class="row"><h3>{{ p.name }}</h3><span class="score">{{ p.score }}%</span></div>
+    <p class="mute">{{ p.college or 'College not set' }}{% if p.area %} · looking in {{ p.area }}{% endif %}</p>
+    <p class="mute">{% if p.budget %}Budget ₹{{ '{:,}'.format(p.budget) }} · {% endif %}{{ ['', 'Early riser', 'Flexible', 'Night owl'][p.sleep] }} · Cleanliness {{ p.cleanliness }}/5 · {{ 'Smoker' if p.smoking else 'Non-smoker' }}</p>
+  </article>{% endfor %}</div>{% endif %}
+{% endblock %}
