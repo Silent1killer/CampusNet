@@ -1,14 +1,18 @@
 """CampusNest (simple version) - Flask + SQLite.  Run:  python app.py   then open http://localhost:5000"""
 import os
 import sqlite3
+from datetime import date
 from functools import wraps
 
 from flask import Flask, flash, g, redirect, render_template, request, session, url_for
 from werkzeug.security import check_password_hash, generate_password_hash
 
+import ai
 import sample_data
+import vision
 
 app = Flask(__name__)
+app.config["MAX_CONTENT_LENGTH"] = 8 * 1024 * 1024
 app.secret_key = "change-this-secret-key"
 DB_FILE = os.path.join(os.path.dirname(__file__), "campusnest.db")
 
@@ -136,37 +140,11 @@ def logout():
 
 
 # ---------------- matching logic ----------------
-def room_score(user, room):
-    """Match score out of 100: budget fit (60) + area match (40). None if the student has not set a budget/area."""
-    budget = user["budget"]
-    if not budget and not user["area"]:
-        return None
-    if not budget:
-        fit = 30
-    elif room["rent"] <= budget:
-        fit = 60 - 10 * (budget - room["rent"]) / budget
-    else:
-        fit = max(0, 60 - 100 * (room["rent"] - budget) / budget)
-    area = 40 if user["area"] and user["area"].lower() in room["area"].lower() else 0
-    return int(fit + area + 0.5)
-
-
-def similarity(a, b, value_range):
-    return 0.5 if a is None or b is None else 1 - abs(a - b) / value_range
-
-
-def compatibility(a, b):
-    """Roommate score out of 100: cleanliness 35, sleep 25, guests 20, smoking 20."""
-    smoking = 0.5 if a["smoking"] is None or b["smoking"] is None else float(a["smoking"] == b["smoking"])
-    return int(35 * similarity(a["cleanliness"], b["cleanliness"], 4) + 25 * similarity(a["sleep"], b["sleep"], 2)
-               + 20 * similarity(a["guests"], b["guests"], 4) + 20 * smoking + 0.5)
-
-
 # ---------------- student pages ----------------
 @app.route("/housing")
 @login_required("student")
 def housing():
-    f = {k: request.args.get(k, "").strip() for k in ("area", "max", "type")}
+    f = {k: request.args.get(k, "").strip() for k in ("area", "max", "type", "wish")}
     sql = ("SELECT r.*, u.name AS owner_name, u.phone AS owner_phone FROM rooms r "
            "JOIN users u ON u.id = r.owner_id WHERE r.available = 1")
     args = []
@@ -177,9 +155,13 @@ def housing():
     if f["type"]:
         sql += " AND r.type = ?"; args.append(f["type"])
     rooms = [dict(r) for r in query(sql + " ORDER BY r.id DESC", args)]
-    for r in rooms:
-        r["match"] = room_score(g.user, r)
+    for r, score in zip(rooms, ai.room_scores(g.user, rooms)):
+        r["match"] = score
     rooms.sort(key=lambda r: (r["match"] is not None, r["match"] or 0), reverse=True)  # best match first
+    if f["wish"]:  # AI search: order by text similarity, hide unrelated rooms
+        for r, s in zip(rooms, ai.text_scores(f["wish"], rooms)):
+            r["relevance"] = s
+        rooms = sorted((r for r in rooms if r["relevance"] > 0), key=lambda r: -r["relevance"])
     return render_template("housing.html", rooms=rooms, f=f, types=ROOM_TYPES)
 
 
@@ -214,7 +196,7 @@ def roommates():
     if g.user["cleanliness"] is None:
         return render_template("roommates.html", people=None)
     others = query("SELECT * FROM users WHERE role='student' AND id<>? AND cleanliness IS NOT NULL", (g.user["id"],))
-    people = sorted(({**dict(o), "score": compatibility(g.user, o)} for o in others), key=lambda p: -p["score"])
+    people = sorted(({**dict(o), "score": ai.compatibility(g.user, o)} for o in others), key=lambda p: -p["score"])
     return render_template("roommates.html", people=people)
 
 
@@ -266,6 +248,28 @@ def profile():
     return render_template("profile.html")
 
 
+@app.route("/scan", methods=["GET", "POST"])
+@login_required()
+def scan():
+    image, found = None, []
+    if request.method == "POST":
+        photo = request.files.get("photo")
+        data = photo.read() if photo else b""
+        try:
+            if not data:
+                raise ValueError("No photo")
+            found, image = vision.scan(data)
+        except ValueError:
+            flash("Choose a JPG or PNG photo.")
+    return render_template("scan.html", image=image, found=found, totals=vision.counts(found), cats=CATEGORIES,
+                           guess=vision.category(found[0]["name"]) if found else None)
+
+
+@app.errorhandler(413)
+def too_large(_):
+    return "That photo is over 8 MB. Go back and choose a smaller one.", 413
+
+
 # ---------------- landlord dashboard ----------------
 @app.route("/host")
 @login_required("landlord")
@@ -275,6 +279,7 @@ def host():
                   "WHERE owner_id=? ORDER BY id DESC", (uid,))
     enquiries = query("SELECT e.*, s.name AS student, s.college, r.title FROM enquiries e JOIN rooms r ON r.id = e.room_id "
                       "JOIN users s ON s.id = e.student_id WHERE r.owner_id=? ORDER BY e.id DESC", (uid,))
+    estimates = {r["id"]: ai.estimate_rent(r) for r in rooms}
     live = [r for r in rooms if r["available"]]
     students = []
     for s in query("SELECT * FROM users WHERE role='student' AND looking=1 AND (budget IS NOT NULL OR area IS NOT NULL)"):
@@ -283,7 +288,8 @@ def host():
         students.append({**dict(s), "fits": fits})
     students.sort(key=lambda s: -s["fits"])
     return render_template("host.html", rooms=rooms, enquiries=enquiries, students=students, live=len(live),
-                           new=sum(1 for e in enquiries if e["status"] == "new"), types=ROOM_TYPES)
+                           new=sum(1 for e in enquiries if e["status"] == "new"), types=ROOM_TYPES, estimates=estimates,
+                           demand=ai.forecast(date.today().month % 12 + 1))
 
 
 @app.route("/host/add", methods=["POST"])

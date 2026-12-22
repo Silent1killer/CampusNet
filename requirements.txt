@@ -1,1 +1,6 @@
 flask>=3.0
+scikit-learn>=1.3
+pandas
+numpy
+onnxruntime
+opencv-python-headless

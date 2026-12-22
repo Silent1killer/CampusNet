@@ -26,4 +26,11 @@ Demo logins (password `password123`): students `asha@demo.com`, `ravi@demo.com` 
 | `templates/` | The HTML pages |
 | `static/style.css` | Styling |
 
-Phase 2 (planned): supply-demand analytics, demand forecasting (Scikit-learn), admin dashboard, maps.
+## AI (`ai.py`)
+Random Forest models for room recommendation, roommate compatibility, rent estimate and demand forecast; TF-IDF text search.
+Datasets in `data/` are SYNTHETIC, created by `make_data.py`.
+
+## AI Scan
+YOLOX-tiny object detection (Megvii, Apache 2.0) in `models/`. Runs offline, no API key. Knows the 80 COCO object types.
+
+Phase 2 (planned): real data collection, admin dashboard, maps.
